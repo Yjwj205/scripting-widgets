@@ -8,4 +8,6 @@
 
 ![preview](network-pet/preview.jpg)
 
-安装：见 [network-pet/README.md](network-pet/README.md)
+**一键导入**：下载 [`NetworkPet.scripting`](https://github.com/Yjwj205/scripting-widgets/raw/main/NetworkPet.scripting)，在 Scripting 中导入即可。
+
+手动安装：见 [network-pet/README.md](network-pet/README.md)
