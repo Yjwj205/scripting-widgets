@@ -51,28 +51,20 @@ async function run() {
   )
 }
 
-/** ACG 渐变角标（兼作刷新按钮）：粉→紫渐变胶囊，白字 ACG + 刷新箭头 */
+/** ACG 角标（兼作刷新按钮）：粉色胶囊 + 白字 ACG + 刷新箭头。用 widgetBackground 纯色（小组件快照里才能渲染） */
 function AcgBadge(props: { compact: boolean }) {
   const pad = props.compact ? 7 : 9
   return (
     <Button intent={RefreshWallpaperIntent(undefined)} buttonStyle="plain">
       <HStack
-        spacing={3}
+        spacing={4}
         alignment="center"
         padding={{ horizontal: pad, vertical: 4 }}
-        background={{
-          gradient: [
-            { color: "#FF6B9D", location: 0 },
-            { color: "#C9A0FF", location: 1 },
-          ],
-          startPoint: { x: 0, y: 0 },
-          endPoint: { x: 1, y: 1 },
-        }}
+        widgetBackground="#FF6B9D"
         clipShape="capsule"
-        shadow={{ color: "rgba(0,0,0,0.35)", radius: 3, x: 0, y: 1 }}
       >
         <Text font={10} fontWeight="bold" foregroundStyle="white">ACG</Text>
-        <Image systemName="arrow.clockwise" foregroundStyle="white" frame={{ width: 9, height: 9 }} />
+        <Image systemName="arrow.clockwise" foregroundStyle="white" frame={{ width: 10, height: 10 }} />
       </HStack>
     </Button>
   )
