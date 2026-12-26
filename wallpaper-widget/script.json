@@ -9,7 +9,7 @@
     "zh": "充满二次元风格的壁纸小组件：随机展示高质量 ACG 图片，支持自定义刷新间隔与指定特定图片，适配小/中/大号 iOS 小组件。",
     "en": "Anime-style wallpaper widget: random high-quality ACG images with custom refresh interval and fixed-image support, for small/medium/large iOS widgets."
   },
-  "version": "2.0.0",
+  "version": "3.0.0",
   "entry": "index.tsx",
   "icon": "photo.on.rectangle.angled",
   "color": "rgba(255, 90, 160, 1)",

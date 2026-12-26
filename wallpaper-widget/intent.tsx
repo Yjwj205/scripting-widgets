@@ -1,6 +1,6 @@
 import { Intent, Script, Widget } from "scripting"
 import { getSettings } from "./services/settings"
-import { fetchFixedImageData, fetchRandomImageData } from "./services/source"
+import { fetchImageById, fetchRandomImageData } from "./services/source"
 import { saveImage, setMeta } from "./services/cache"
 
 /**
@@ -11,13 +11,14 @@ async function run() {
   let ok = false
   try {
     const settings = getSettings()
+    const targetId = settings.mode === "id" && settings.imageId ? settings.imageId : "random"
     const result =
-      settings.mode === "fixed" && settings.fixedUrl
-        ? await fetchFixedImageData(settings.fixedUrl)
+      settings.mode === "id" && settings.imageId
+        ? await fetchImageById(parseInt(settings.imageId, 10))
         : await fetchRandomImageData()
     if (result) {
       saveImage(result.data)
-      setMeta({ url: result.url, fetchedAt: Date.now() })
+      setMeta({ id: targetId, url: result.url, fetchedAt: Date.now() })
       ok = true
     }
   } catch {

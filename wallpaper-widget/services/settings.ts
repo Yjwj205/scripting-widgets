@@ -5,18 +5,16 @@ declare const Storage: {
 
 export interface WidgetSettings {
   reloadMinutes: number
-  mode: "random" | "fixed"
-  fixedUrl: string
-  showLabel: boolean
+  mode: "random" | "id"
+  imageId: string
 }
 
-const SETTINGS_KEY = "wallpaper_widget_settings_v1"
+const SETTINGS_KEY = "wallpaper_widget_settings_v2"
 
 export const DEFAULT_SETTINGS: WidgetSettings = {
   reloadMinutes: 30,
   mode: "random",
-  fixedUrl: "",
-  showLabel: true,
+  imageId: "",
 }
 
 function read<T>(key: string): T | null {
@@ -40,22 +38,26 @@ function clampMinutes(value: unknown): number {
   return Number.isFinite(n) ? Math.max(5, Math.min(1440, Math.round(n))) : DEFAULT_SETTINGS.reloadMinutes
 }
 
+function normalizeImageId(value: unknown): string {
+  if (typeof value !== "string") return ""
+  const t = value.trim()
+  return /^\d+$/.test(t) ? String(parseInt(t, 10)) : ""
+}
+
 export function getSettings(): WidgetSettings {
   const saved = read<Partial<WidgetSettings>>(SETTINGS_KEY) ?? {}
   return {
     reloadMinutes: clampMinutes(saved.reloadMinutes),
-    mode: saved.mode === "fixed" ? "fixed" : "random",
-    fixedUrl: typeof saved.fixedUrl === "string" ? saved.fixedUrl.trim() : "",
-    showLabel: typeof saved.showLabel === "boolean" ? saved.showLabel : DEFAULT_SETTINGS.showLabel,
+    mode: saved.mode === "id" ? "id" : "random",
+    imageId: normalizeImageId(saved.imageId),
   }
 }
 
 export function setSettings(value: WidgetSettings): WidgetSettings {
   const next: WidgetSettings = {
     reloadMinutes: clampMinutes(value.reloadMinutes),
-    mode: value.mode === "fixed" ? "fixed" : "random",
-    fixedUrl: typeof value.fixedUrl === "string" ? value.fixedUrl.trim() : "",
-    showLabel: value.showLabel === true,
+    mode: value.mode === "id" ? "id" : "random",
+    imageId: normalizeImageId(value.imageId),
   }
   write(SETTINGS_KEY, next)
   return next

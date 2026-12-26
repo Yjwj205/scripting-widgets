@@ -1,16 +1,14 @@
-import { Button, HStack, Image, Spacer, Text, VStack, Widget, ZStack } from "scripting"
+import { Button, HStack, Image, Text, VStack, Widget, ZStack } from "scripting"
 import { RefreshWallpaperIntent } from "./app_intents"
 import { getSettings } from "./services/settings"
-import { fetchFixedImageData, fetchRandomImageData } from "./services/source"
+import { fetchImageById, fetchRandomImageData } from "./services/source"
 import { getMeta, hasImage, imagePath, saveImage, setMeta } from "./services/cache"
 
 /**
  * 小组件渲染策略：
  *  - 优先同步读本地缓存文件，直接 filePath 渲染（绝不卡在 AsyncImage）。
- *  - 只有缓存缺失 / 超过刷新间隔时才去抓新图；抓失败就退回旧缓存或占位图，
- *    保证 Widget.present 永远能给出东西。
- *  - 点右下角刷新按钮走 AppIntent：在 App 进程里抓图写缓存后 reload，
- *    网络不占小组件扩展的时间预算。
+ *  - 只有缓存缺失 / 来源变化 / 超过刷新间隔时才抓新图；抓失败退回旧缓存或占位图。
+ *  - 右下角 ACG 渐变角标 = 刷新按钮，走 AppIntent 在 App 进程抓图写缓存后 reload。
  */
 async function run() {
   const settings = getSettings()
@@ -20,23 +18,24 @@ async function run() {
   const intervalMs = minutes * 60_000
 
   const meta = getMeta()
+  const targetId = settings.mode === "id" && settings.imageId ? settings.imageId : "random"
 
   let needFetch = false
-  if (settings.mode === "fixed" && settings.fixedUrl) {
-    needFetch = !hasImage() || !meta || meta.url !== settings.fixedUrl
+  if (settings.mode === "id" && settings.imageId) {
+    needFetch = !hasImage() || !meta || meta.id !== settings.imageId
   } else {
-    needFetch = !hasImage() || !meta || now - meta.fetchedAt > intervalMs
+    needFetch = !hasImage() || !meta || meta.id !== "random" || now - meta.fetchedAt > intervalMs
   }
 
   if (needFetch) {
     try {
       const result =
-        settings.mode === "fixed" && settings.fixedUrl
-          ? await fetchFixedImageData(settings.fixedUrl)
+        settings.mode === "id" && settings.imageId
+          ? await fetchImageById(parseInt(settings.imageId, 10))
           : await fetchRandomImageData()
       if (result) {
         saveImage(result.data)
-        setMeta({ url: result.url, fetchedAt: now })
+        setMeta({ id: targetId, url: result.url, fetchedAt: now })
       }
     } catch {
       /* 抓图失败，沿用旧缓存 */
@@ -47,23 +46,40 @@ async function run() {
   const imgPath = hasImage() ? imagePath() : null
 
   Widget.present(
-    <WallpaperView
-      imgPath={imgPath}
-      showLabel={settings.showLabel}
-      compact={compact}
-      fixedMode={settings.mode === "fixed"}
-    />,
+    <WallpaperView imgPath={imgPath} compact={compact} />,
     { policy: "after", date: new Date(now + intervalMs) },
   )
 }
 
-function WallpaperView(props: {
-  imgPath: string | null
-  showLabel: boolean
-  compact: boolean
-  fixedMode: boolean
-}) {
-  const { imgPath, showLabel, compact } = props
+/** ACG 渐变角标（兼作刷新按钮）：粉→紫渐变胶囊，白字 ACG + 刷新箭头 */
+function AcgBadge(props: { compact: boolean }) {
+  const pad = props.compact ? 7 : 9
+  return (
+    <Button intent={RefreshWallpaperIntent(undefined)} buttonStyle="plain">
+      <HStack
+        spacing={3}
+        alignment="center"
+        padding={{ horizontal: pad, vertical: 4 }}
+        background={{
+          gradient: [
+            { color: "#FF6B9D", location: 0 },
+            { color: "#C9A0FF", location: 1 },
+          ],
+          startPoint: { x: 0, y: 0 },
+          endPoint: { x: 1, y: 1 },
+        }}
+        clipShape="capsule"
+        shadow={{ color: "rgba(0,0,0,0.35)", radius: 3, x: 0, y: 1 }}
+      >
+        <Text font={10} fontWeight="bold" foregroundStyle="white">ACG</Text>
+        <Image systemName="arrow.clockwise" foregroundStyle="white" frame={{ width: 9, height: 9 }} />
+      </HStack>
+    </Button>
+  )
+}
+
+function WallpaperView(props: { imgPath: string | null; compact: boolean }) {
+  const { imgPath, compact } = props
   return (
     <ZStack frame={{ maxWidth: "infinity", maxHeight: "infinity" }} widgetBackground="#141416">
       {imgPath ? (
@@ -79,42 +95,17 @@ function WallpaperView(props: {
           spacing={6}
           frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
         >
-          <Image systemName="photo.on.rectangle.angled" foregroundStyle="white" frame={{ width: 30, height: 30 }} />
-          <Text font={12} foregroundStyle="white">点右下角刷新</Text>
-          <Text font={10} foregroundStyle="rgba(255,255,255,0.6)">正在抓取 ACG 壁纸…</Text>
+          <Image systemName="photo.on.rectangle.angled" foregroundStyle="rgba(255,255,255,0.7)" frame={{ width: 30, height: 30 }} />
+          <Text font={12} foregroundStyle="white">点右下角 ACG 刷新</Text>
+          <Text font={10} foregroundStyle="rgba(255,255,255,0.6)">正在抓取二次元壁纸…</Text>
         </VStack>
       )}
 
       <VStack
-        frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "bottomLeading" }}
+        frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "bottomTrailing" }}
         padding={{ horizontal: compact ? 9 : 12, bottom: compact ? 8 : 10 }}
       >
-        <HStack alignment="center" spacing={8} frame={{ maxWidth: "infinity" }}>
-          {showLabel ? (
-            <HStack
-              spacing={4}
-              alignment="center"
-              padding={{ horizontal: 8, vertical: 4 }}
-              widgetBackground="rgba(0,0,0,0.42)"
-              clipShape="capsule"
-            >
-              <Text font={10}>🎨</Text>
-              <Text font={10} fontWeight="semibold" foregroundStyle="white">ACG</Text>
-            </HStack>
-          ) : null}
-          <Spacer minLength={2} />
-          <Button intent={RefreshWallpaperIntent(undefined)} buttonStyle="plain">
-            <HStack
-              spacing={4}
-              alignment="center"
-              padding={{ horizontal: 8, vertical: 4 }}
-              widgetBackground="rgba(0,0,0,0.42)"
-              clipShape="capsule"
-            >
-              <Image systemName="arrow.clockwise" foregroundStyle="white" frame={{ width: 12, height: 12 }} />
-            </HStack>
-          </Button>
-        </HStack>
+        <AcgBadge compact={compact} />
       </VStack>
     </ZStack>
   )
