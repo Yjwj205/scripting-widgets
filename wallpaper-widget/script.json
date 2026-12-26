@@ -23,5 +23,8 @@
     "homepage": "https://github.com/Yjwj205"
   },
   "iconImage": null,
-  "remoteResource": null
+  "remoteResource": {
+    "url": "https://raw.githubusercontent.com/Yjwj205/scripting-widgets/main/WallpaperWidget.scripting",
+    "autoUpdateInterval": 86400
+  }
 }
