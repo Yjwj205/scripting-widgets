@@ -1,4 +1,4 @@
-import { Button, HStack, Image, Text, VStack, Widget, ZStack } from "scripting"
+import { Button, Image, Text, VStack, Widget, ZStack } from "scripting"
 import { RefreshWallpaperIntent } from "./app_intents"
 import { getSettings } from "./services/settings"
 import { fetchImageById, fetchRandomImageData } from "./services/source"
@@ -8,7 +8,8 @@ import { getMeta, hasImage, imagePath, saveImage, setMeta } from "./services/cac
  * 小组件渲染策略：
  *  - 优先同步读本地缓存文件，直接 filePath 渲染（绝不卡在 AsyncImage）。
  *  - 只有缓存缺失 / 来源变化 / 超过刷新间隔时才抓新图；抓失败退回旧缓存或占位图。
- *  - 右下角 ACG 渐变角标 = 刷新按钮，走 AppIntent 在 App 进程抓图写缓存后 reload。
+ *  - 右下角 ACG 角标 = 刷新按钮，用标准的「title + systemImage + intent」按钮，
+ *    走 AppIntent 在 App 进程抓图写缓存后 reload。
  */
 async function run() {
   const settings = getSettings()
@@ -51,29 +52,14 @@ async function run() {
   )
 }
 
-/** ACG 角标（兼作刷新按钮）：粉色胶囊 + 白字 ACG + 刷新箭头。用 widgetBackground 纯色（小组件快照里才能渲染） */
-function AcgBadge(props: { compact: boolean }) {
-  const pad = props.compact ? 7 : 9
-  return (
-    <Button intent={RefreshWallpaperIntent(undefined)} buttonStyle="plain">
-      <HStack
-        spacing={4}
-        alignment="center"
-        padding={{ horizontal: pad, vertical: 4 }}
-        widgetBackground="#FF6B9D"
-        clipShape="capsule"
-      >
-        <Text font={10} fontWeight="bold" foregroundStyle="white">ACG</Text>
-        <Image systemName="arrow.clockwise" foregroundStyle="white" frame={{ width: 10, height: 10 }} />
-      </HStack>
-    </Button>
-  )
-}
-
 function WallpaperView(props: { imgPath: string | null; compact: boolean }) {
   const { imgPath, compact } = props
   return (
-    <ZStack frame={{ maxWidth: "infinity", maxHeight: "infinity" }} widgetBackground="#141416">
+    <ZStack
+      frame={{ maxWidth: "infinity", maxHeight: "infinity" }}
+      alignment="bottomTrailing"
+      widgetBackground="#141416"
+    >
       {imgPath ? (
         <Image
           filePath={imgPath}
@@ -93,12 +79,16 @@ function WallpaperView(props: { imgPath: string | null; compact: boolean }) {
         </VStack>
       )}
 
-      <VStack
-        frame={{ maxWidth: "infinity", maxHeight: "infinity", alignment: "bottomTrailing" }}
-        padding={{ horizontal: compact ? 9 : 12, bottom: compact ? 8 : 10 }}
-      >
-        <AcgBadge compact={compact} />
-      </VStack>
+      <Button
+        title="ACG"
+        systemImage="arrow.clockwise"
+        intent={RefreshWallpaperIntent(undefined)}
+        buttonStyle="borderedProminent"
+        buttonBorderShape="capsule"
+        tint="#FF6B9D"
+        controlSize={compact ? "small" : "regular"}
+        padding={{ trailing: compact ? 10 : 13, bottom: compact ? 9 : 11 }}
+      />
     </ZStack>
   )
 }
